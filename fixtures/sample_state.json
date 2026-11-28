@@ -1,0 +1,49 @@
+{
+  "question": "Which enterprise AI platform should we pilot for a regulated support team that needs audit logs and EU data residency?",
+  "search_queries": ["enterprise AI platform audit log export", "enterprise AI EU data residency pilot"],
+  "sources": [
+    {
+      "source_id": "S1",
+      "source_type": "web",
+      "title": "Synthetic demonstration data — Northstar audit guide",
+      "url": "https://example.com/northstar/audit",
+      "filename": null,
+      "page_number": null,
+      "content": "Fictional Northstar enterprise plan supports audit log export."
+    },
+    {
+      "source_id": "S2",
+      "source_type": "web",
+      "title": "Synthetic demonstration data — Meridian residency FAQ",
+      "url": "https://example.com/meridian/residency",
+      "filename": null,
+      "page_number": null,
+      "content": "Fictional Meridian EU storage covers prompts. Backups remain in the US."
+    },
+    {
+      "source_id": "S3",
+      "source_type": "web",
+      "title": "Synthetic demonstration data — Northstar regional brief",
+      "url": "https://example.com/northstar/regions",
+      "filename": null,
+      "page_number": null,
+      "content": "Fictional Northstar lists an EU region for prompts and backups. The brief omits pilot terms."
+    }
+  ],
+  "verified_claims": [
+    {"claim": "Northstar supports audit log export.", "source_ids": ["S1"], "status": "supported"},
+    {"claim": "Meridian stores backups in the EU.", "source_ids": ["S2"], "status": "contradicted"},
+    {"claim": "Northstar includes EU residency in its pilot plan.", "source_ids": [], "status": "unverified"}
+  ],
+  "contradictions": ["Meridian's EU prompt storage does not extend to backups."],
+  "research_gaps": ["Confirm Northstar pilot pricing and EU residency terms in writing."],
+  "insights": [
+    {"finding": "Northstar meets the two stated technical criteria in the synthetic evidence.", "source_ids": ["S1", "S3"]},
+    {"finding": "Meridian's backup location conflicts with the residency requirement.", "source_ids": ["S2"]}
+  ],
+  "report": "## Enterprise AI pilot\n\n**Synthetic demonstration data.**\n\nShortlist Northstar based on audit export [S1] and EU storage for prompts and backups [S3]. Meridian stores backups in the US [S2]. Confirm pilot pricing and residency terms before committing.",
+  "research_round": 0,
+  "follow_up_queries": [],
+  "execution_log": ["research", "verify", "insights", "report"],
+  "errors": []
+}
