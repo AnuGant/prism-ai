@@ -2,14 +2,14 @@ from langgraph.graph import END, START, StateGraph
 
 from agents.insights import generate_insights
 from agents.report import build_report
-from agents.research import research
+from agents.research import demo_research
 from agents.verify import verify
 from state import ResearchState, initial_state
 
 
 def _compile_graph():
     workflow = StateGraph(ResearchState)
-    workflow.add_node("research", research)
+    workflow.add_node("research", demo_research)
     workflow.add_node("verify", verify)
     workflow.add_node("insights", generate_insights)
     workflow.add_node("build_report", build_report)
