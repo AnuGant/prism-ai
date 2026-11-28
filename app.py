@@ -2,7 +2,7 @@ import re
 
 import streamlit as st
 
-from graph import run_research
+from graph import live_research_configured, run_research
 
 
 CITATION = re.compile(r"\[(S\d+)\]")
@@ -84,11 +84,10 @@ def render_results(state: dict) -> None:
 
     st.subheader("Sources")
     for source in sources:
+        st.markdown(f'<a id="{source_anchor(source["source_id"])}"></a>', unsafe_allow_html=True)
         st.markdown(
-            f'<a id="{source_anchor(source["source_id"])}"></a>'
             f"**[{source['source_id']}]** [{source['title']}]({source_link(source)})  \n"
-            f"<small>{source['source_type']} · {source_location(source)}</small>",
-            unsafe_allow_html=True,
+            f"{source['source_type']} · {source_location(source)}",
         )
         st.caption(source["content"])
 
@@ -96,7 +95,8 @@ def render_results(state: dict) -> None:
 def main() -> None:
     st.set_page_config(page_title="PRISM AI", layout="wide")
     st.title("PRISM AI")
-    st.caption("Foundation demo. Every question returns the same synthetic evidence.")
+    if not live_research_configured():
+        st.caption("Demo mode. Reports use synthetic evidence.")
 
     with st.form("research"):
         question = st.text_area("Research question")
@@ -109,8 +109,8 @@ def main() -> None:
             with status_area.status("Running research…", expanded=False) as status:
                 try:
                     state = run_research(question)
-                except Exception as error:  # surface backend failures in the UI
-                    status.update(label=f"Research failed: {error}", state="error")
+                except Exception:
+                    status.update(label="Research failed. Check the application settings and retry.", state="error")
                     st.session_state.pop("result", None)
                 else:
                     for step in state["execution_log"]:

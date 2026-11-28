@@ -4,7 +4,7 @@ import json
 
 from pydantic import BaseModel, Field
 
-from config import Settings, load_settings
+from config import DEFAULT_OPENAI_MODEL, Settings, load_settings
 from state import Insight, ResearchState, StateUpdate
 
 
@@ -30,7 +30,7 @@ def generate_insights(state: ResearchState) -> StateUpdate:
     settings = load_settings()
     errors: list[str] = []
 
-    if settings.openai_api_key and settings.openai_model:
+    if settings.openai_api_key and state["sources"]:
         try:
             raw = _llm_insights(state, settings)
         except Exception as error:  # keep the pipeline running on provider failures
@@ -98,7 +98,7 @@ def _evidence_payload(state: ResearchState) -> str:
 def _llm_insights(state: ResearchState, settings: Settings) -> list[Insight]:
     from langchain_openai import ChatOpenAI
 
-    kwargs = {"model": settings.openai_model, "api_key": settings.openai_api_key, "temperature": 0}
+    kwargs = {"model": settings.openai_model or DEFAULT_OPENAI_MODEL, "api_key": settings.openai_api_key, "temperature": 0}
     if settings.openai_base_url:  # omit to use the OpenAI client default
         kwargs["base_url"] = settings.openai_base_url
     model = ChatOpenAI(**kwargs).with_structured_output(InsightsResponse)

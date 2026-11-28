@@ -5,6 +5,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
+DEFAULT_OPENAI_MODEL = "gpt-4.1-mini"
+
+
 @dataclass(frozen=True)
 class Settings:
     openai_api_key: str | None = field(repr=False)

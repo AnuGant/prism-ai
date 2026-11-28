@@ -1,11 +1,20 @@
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
+import config
 from agents import load_sample_state
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def offline_settings(monkeypatch):
+    monkeypatch.setattr(config, "load_dotenv", lambda *args, **kwargs: None)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
 
 
 def _run_app():

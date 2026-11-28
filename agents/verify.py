@@ -7,7 +7,7 @@ from openai import OpenAIError
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agents import load_sample_state
-from config import load_settings
+from config import DEFAULT_OPENAI_MODEL, load_settings
 from state import Claim, ResearchState, StateUpdate
 
 SYSTEM_PROMPT = (
@@ -60,7 +60,7 @@ def verify(state: ResearchState) -> StateUpdate:
     payload = json.dumps({"question": state["question"], "sources": evidence}, ensure_ascii=False)
     try:
         model = ChatOpenAI(
-            model=settings.openai_model or "gpt-4.1-mini",
+            model=settings.openai_model or DEFAULT_OPENAI_MODEL,
             api_key=settings.openai_api_key,
             base_url=settings.openai_base_url,
             timeout=30,
