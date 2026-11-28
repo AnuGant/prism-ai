@@ -49,7 +49,9 @@ def test_offline_report_structure_and_content():
     assert "Note: Meridian's EU prompt storage does not extend to backups." in report
     assert "Main finding: Northstar meets the two stated technical criteria in the synthetic evidence [S1] [S3]." in report
     assert report.count("Confirm Northstar pilot pricing") == 1
-    assert "- Investigate the contradiction: Meridian's EU prompt storage" in report
+    assert "- Find sources that resolve the conflict: Meridian's EU prompt storage" in report
+    assert "- Verify the claim with a primary source: Northstar includes EU residency" in report
+    assert "### Conflicting interpretations" not in report  # fixture has a contradicted claim
     assert "- [S1] Synthetic demonstration data — Northstar audit guide — https://example.com/northstar/audit" in report
     assert update["execution_log"] == ["research", "verify", "insights", "report"]
     assert "errors" not in update
@@ -110,3 +112,56 @@ def test_llm_failure_falls_back_offline(monkeypatch):
 
     assert update["report"] == report_module.assemble_report(state, report_module.offline_sections(state))
     assert update["errors"] == ["report: LLM call failed (RuntimeError); used offline fallback."]
+
+
+def _section(report, heading):
+    body = report.split(heading + "\n\n", 1)[1]
+    return body.split("\n\n#", 1)[0]
+
+
+def test_contradiction_notes_without_contradicted_claims_get_own_heading():
+    state = _state()
+    state["verified_claims"] = [c for c in state["verified_claims"] if c["status"] != "contradicted"]
+    report = build_report(state)["report"]
+
+    assert _section(report, "### Contradicted") == "- No contradicted claims."
+    assert _section(report, "### Conflicting interpretations") == (
+        "- Meridian's EU prompt storage does not extend to backups."
+    )
+    assert report.index("### Contradicted") < report.index("### Conflicting interpretations") < report.index("### Could not verify")
+
+
+def test_no_conflicting_interpretations_heading_without_notes():
+    state = _state()
+    state["verified_claims"] = [c for c in state["verified_claims"] if c["status"] != "contradicted"]
+    state["contradictions"] = []
+    report = build_report(state)["report"]
+
+    assert _section(report, "### Contradicted") == "- No contradicted claims."
+    assert "Conflicting interpretations" not in report
+
+
+def test_next_steps_capped_at_three(monkeypatch):
+    _use_fake_llm(monkeypatch, ReportResponse(
+        executive_summary="Summary [S1].",
+        key_findings=["Finding [S1]."],
+        next_steps=[f"Search step {n}" for n in range(1, 6)],
+    ))
+    report = build_report(_state())["report"]
+
+    assert "Search step 3" in report and "Search step 4" not in report
+
+
+def test_offline_next_steps_capped_at_three():
+    state = _state()
+    state["contradictions"] = [f"Conflict {n}." for n in range(1, 6)]
+    steps = report_module.offline_sections(state).next_steps
+    assert len(steps) == 3
+    assert all(step.startswith("Find sources that resolve the conflict") for step in steps)
+
+
+def test_prompt_requires_concrete_research_actions():
+    prompt = report_module.SYSTEM_PROMPT
+    assert "at most three" in prompt
+    assert "search query" in prompt and "type of source" in prompt and "claim to verify" in prompt
+    assert "Do not give recommendations" in prompt

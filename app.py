@@ -115,9 +115,15 @@ def _ids(source_ids) -> str:
     return ", ".join(ids) if ids else "no sources"
 
 
+def report_body(report: str) -> str:
+    """The report without its own Sources section."""
+    match = SOURCES_HEADING.search(report or "")
+    return (report or "")[: match.start()] if match else (report or "")
+
+
 def citation_counts(report: str) -> tuple[int, int]:
-    """Total [S#] citations in the report and how many distinct sources they cite."""
-    found = CITATION.findall(report or "")
+    """[S#] citations in the report body (not its Sources list) and how many distinct sources they cite."""
+    found = CITATION.findall(report_body(report))
     return len(found), len(set(found))
 
 
@@ -163,7 +169,7 @@ def render_agent_outputs(state: dict) -> None:
     with st.expander("Report builder", expanded=False):
         st.markdown(
             f"- Report length: {len(report):,} characters\n"
-            f"- Citations: {total} ({distinct} distinct sources)"
+            f"- Citations in report body: {total} ({distinct} distinct sources)"
         )
         st.markdown("**Execution log (whole run)**")
         st.markdown(_bullets(_items(state, "execution_log"), "No steps logged."))

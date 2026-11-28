@@ -130,7 +130,7 @@ def test_agent_outputs_render_from_fixture():
     assert "Northstar supports audit log export" in insights and "(S1)" in insights
 
     report_builder = _text(_expander(app, "Report builder"))
-    assert "characters" in report_builder and "Citations:" in report_builder
+    assert "characters" in report_builder and "Citations in report body: 4 (2 distinct sources)" in report_builder
     assert "research" in report_builder and "No errors." in report_builder
 
 
@@ -144,13 +144,15 @@ def test_agent_outputs_handle_empty_and_missing_fields(monkeypatch):
     assert "No insights." in _text(_expander(app, "Insight agent"))
     report_builder = _text(_expander(app, "Report builder"))
     assert "Report length: 0 characters" in report_builder
-    assert "Citations: 0 (0 distinct sources)" in report_builder
+    assert "Citations in report body: 0 (0 distinct sources)" in report_builder
 
 
 def test_citation_counts():
     import app as ui
 
     assert ui.citation_counts("A [S1] B [S1] [S2]. Not [x].") == (3, 2)
+    report = "Body [S1] [S2].\n\n## Sources\n\n- [S1] One\n- [S2] Two\n- [S3] Three\n"
+    assert ui.citation_counts(report) == (2, 2)  # the report's Sources list is not counted
     assert ui.citation_counts("") == (0, 0)
 
 
