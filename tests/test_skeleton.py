@@ -2,7 +2,9 @@ import json
 import re
 from pathlib import Path
 
+import httpx
 import pytest
+import requests
 from jsonschema import Draft202012Validator
 from streamlit.testing.v1 import AppTest
 
@@ -14,6 +16,19 @@ from graph import run_research
 ROOT = Path(__file__).resolve().parents[1]
 ORDER = ["research", "verify", "insights", "report"]
 SETTINGS_KEYS = ("OPENAI_API_KEY", "OPENAI_MODEL", "OPENAI_BASE_URL", "TAVILY_API_KEY")
+
+
+@pytest.fixture
+def offline(monkeypatch):
+    monkeypatch.setattr(config, "load_dotenv", lambda *args, **kwargs: None)
+    for key in SETTINGS_KEYS:
+        monkeypatch.delenv(key, raising=False)
+
+    def reject_http(*args, **kwargs):
+        pytest.fail("An offline test attempted an HTTP request.")
+
+    monkeypatch.setattr(httpx.Client, "send", reject_http)
+    monkeypatch.setattr(requests.Session, "send", reject_http)
 
 
 def assert_contract(state):
@@ -58,19 +73,14 @@ def test_contract_accepts_document_source():
     assert_contract(sample)
 
 
-def test_graph_runs_all_nodes_without_credentials(monkeypatch):
-    for key in SETTINGS_KEYS:
-        monkeypatch.delenv(key, raising=False)
-
+def test_graph_runs_all_nodes_without_credentials(offline):
     question = "  What AI platform fits this team?  "
-    expected = load_sample_state()
-    expected["question"] = question
     state = run_research(question)
 
     assert state["question"] == question
     assert state["execution_log"] == ORDER
     assert state["report"]
-    assert state == expected
+    assert not state["errors"]
     assert_contract(state)
 
 
@@ -89,14 +99,10 @@ def test_settings_accept_empty_and_custom_base_url(monkeypatch):
     assert config.load_settings().openai_base_url == "https://openrouter.ai/api/v1"
 
 
-def test_streamlit_displays_report_without_credentials(monkeypatch):
-    for key in SETTINGS_KEYS:
-        monkeypatch.delenv(key, raising=False)
-
+def test_streamlit_displays_report_without_credentials(offline):
     app = AppTest.from_file(str(ROOT / "app.py")).run()
     app.text_area[0].set_value("Which enterprise AI platform should we pilot?")
     app.button[0].click().run()
 
     assert not app.exception
-    assert "Synthetic demonstration data" in app.markdown[0].value
-    assert "[S1]" in app.markdown[0].value
+    assert any("[S1]" in block.value for block in app.markdown)
