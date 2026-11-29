@@ -79,3 +79,22 @@ def test_research_reports_no_usable_sources(monkeypatch):
         update = research(initial_state("Which platform should we pilot?"))
 
     assert update["errors"] == ["Tavily returned no new usable sources."]
+
+
+def test_research_filters_tavily_knowledge_pages(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "test-key")
+    urls = [
+        "https://tavily.com/knowledge/company/example",
+        "https://www.tavily.com/knowledge?company=example",
+        "https://tavily.com/blog/search",
+        "https://example.com/knowledge/rag",
+    ]
+    with patch("agents.research.TavilyClient") as client:
+        client.return_value.search.return_value = {
+            "results": [{"url": url, "content": "Excerpt"} for url in urls]
+        }
+        update = research(initial_state("What is RAG?"))
+
+    assert [(source["source_id"], source["url"]) for source in update["sources"]] == [
+        ("S1", urls[2]), ("S2", urls[3])
+    ]

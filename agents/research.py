@@ -69,6 +69,11 @@ def _append_sources(existing: list[Source], results: list[object]) -> list[Sourc
             continue
         if parts.scheme not in {"http", "https"} or not parts.hostname:
             continue
+        host = parts.hostname.rstrip(".")
+        if host in {"tavily.com", "www.tavily.com"} and (
+            parts.path == "/knowledge" or parts.path.startswith("/knowledge/")
+        ):
+            continue
         if not content or url in urls:
             continue
         title = result.get("title")
