@@ -6,3 +6,4 @@ streamlit>=1.45,<2
 python-dotenv>=1,<2
 pytest>=8,<10
 jsonschema>=4,<5
+fpdf2>=2.8,<3

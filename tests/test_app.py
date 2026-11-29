@@ -68,7 +68,10 @@ def test_snippet_extends_to_next_sentence_when_first_sentence_is_long():
 def test_report_rendered_once_with_single_sources_area():
     app = _run_app()
 
-    assert [s.value for s in app.subheader] == ["Agent outputs"]  # no duplicated report sections
+    assert [t.label for t in app.tabs] == ["Report", "Evidence", "Agent outputs"]
+    assert [t.value for t in app.title] == ["Evidence"]
+    assert [h.value for h in app.header] == ["Claims by status", "Contradictions and gaps", "Source list"]
+    assert not app.subheader
     assert [c.value for c in app.caption][0] == SUBTITLE
     report_blocks = [m.value for m in app.markdown if "# Research report:" in m.value]
     assert len(report_blocks) == 1
@@ -81,7 +84,7 @@ def test_report_rendered_once_with_single_sources_area():
     assert "- [S1] Synthetic demonstration data — Northstar audit guide" in sources_section
 
     assert [e.label for e in app.expander][0] == "Source evidence (3)"
-    evidence = "\n".join(m.value for m in app.expander[0].markdown)
+    evidence = "\n".join(m.value for m in _expander(app, "Source evidence (3)").markdown)
     assert "https://example.com/northstar/audit" in evidence
     assert not app.warning
     assert app.status[0].label == "Research complete · 3 sources · 3 claims"
@@ -93,7 +96,10 @@ def test_live_run_hides_subtitle_shows_errors_and_fallback_sources(monkeypatch):
 
     assert SUBTITLE not in [c.value for c in app.caption]
     assert "LLM call failed" in app.warning[0].value
-    assert [s.value for s in app.subheader] == ["Sources", "Agent outputs"]  # report had no Sources section
+    assert app.warning[0].proto.title == "Issues during research"
+    assert app.status[0].label == "Research finished with errors · 3 sources · 3 claims"
+    # report had no Sources section, so a fallback list (with the #sources anchor) is added in the Report tab
+    assert [h.value for h in app.header][0] == "Sources"
     markdown = "\n".join(m.value for m in app.markdown)
     assert "Pilot Northstar [[S1]](#sources) [[S3]](#sources)." in markdown
 
@@ -101,8 +107,13 @@ def test_live_run_hides_subtitle_shows_errors_and_fallback_sources(monkeypatch):
 AGENT_EXPANDERS = ["Research agent", "Verification agent", "Insight agent", "Report builder"]
 
 
+def _agent_titles(app):
+    """Agent expander titles without the colored dot prefix."""
+    return [e.label.split("} ", 1)[1] for e in app.expander if e.label.startswith(":color[●]")]
+
+
 def _expander(app, label):
-    return next(e for e in app.expander if e.label == label)
+    return next(e for e in app.expander if e.label == label or e.label.endswith("} " + label))
 
 
 def _text(expander):
@@ -113,7 +124,7 @@ def _text(expander):
 def test_agent_outputs_render_from_fixture():
     app = _run_app()
 
-    assert [e.label for e in app.expander][1:] == AGENT_EXPANDERS
+    assert _agent_titles(app) == AGENT_EXPANDERS
     assert not any(e.proto.expanded for e in app.expander)  # all collapsed by default
 
     research = _text(_expander(app, "Research agent"))
@@ -138,7 +149,7 @@ def test_agent_outputs_handle_empty_and_missing_fields(monkeypatch):
     sparse = {"question": "q", "report": "", "sources": [], "verified_claims": None}
     app = _run_app(sparse, monkeypatch)
 
-    assert [e.label for e in app.expander][1:] == AGENT_EXPANDERS
+    assert _agent_titles(app) == AGENT_EXPANDERS
     assert "No search queries." in _text(_expander(app, "Research agent"))
     assert "No supported claims." in _text(_expander(app, "Verification agent"))
     assert "No insights." in _text(_expander(app, "Insight agent"))
@@ -161,3 +172,81 @@ def test_app_warns_on_blank_question():
     app.button[0].click().run()
     assert not app.exception
     assert app.warning[0].value == "Enter a research question."
+
+
+def test_agent_dots_use_agent_colors():
+    import app as ui
+
+    app = _run_app()
+    labels = [e.label for e in app.expander if e.label.startswith(":color[●]")]
+    for label, agent in zip(labels, ui.AGENTS.values()):
+        assert label == f':color[●]{{foreground="{agent['color']}"}} {agent['title']}'
+
+
+def test_metrics_row_counts_fixture():
+    app = _run_app()
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics == {"Sources": "3", "Supported": "1", "Contradicted": "1", "Unverified": "1", "Gaps": "1"}
+
+
+def test_download_button_offers_report():
+    app = _run_app()
+    button = app.download_button[0]
+    assert button.label == "Download report (PDF)"
+    assert not button.proto.disabled
+
+
+def test_sample_question_fills_input():
+    app = AppTest.from_file(str(ROOT / "app.py")).run()
+    assert list(app.pills[0].options) == [
+        "Compare Microsoft Copilot and Google Gemini for enterprise use",
+        "What is RAG?",
+        "What are the pros and cons of vector databases?",
+    ]
+    app.pills[0].set_value("What is RAG?").run()
+    assert not app.exception
+    assert app.text_area[0].value == "What is RAG?"
+    assert app.pills[0].value is None  # selection cleared so the same sample can be picked again
+    assert not app.status  # choosing a sample does not start research
+
+
+def test_pipeline_strip_marks_finished_steps():
+    import app as ui
+
+    before = ui.pipeline_strip_html()
+    assert "Question" in before and "Report" in before and "✓" not in before
+    after = ui.pipeline_strip_html(["research", "verify", "insights", "report"])
+    assert after.count("✓") == 4
+    for agent in ui.AGENTS.values():
+        assert agent["color"] in after
+
+
+def test_report_pdf_from_fixture_report():
+    import app as ui
+
+    pdf = ui.report_pdf(load_sample_state()["report"])
+    assert isinstance(pdf, bytes) and pdf.startswith(b"%PDF")
+
+
+def test_report_pdf_handles_typographic_and_unencodable_characters():
+    import app as ui
+
+    report = (
+        "# Research report: \u201cWhat is RAG?\u201d\n\n"
+        "## Executive summary\n\n"
+        "It\u2019s fast \u2014 2\u20133\u00a0s\u2026 \u2022 see [S1].\n\n"
+        "- Non-Latin text \u6f22\u5b57 and emoji \U0001F600 [S1]\n\n"
+        "## Sources\n\n- [S1] Title \u2014 https://example.com/" + "a" * 300 + "\n"
+    )
+    pdf = ui.report_pdf(report)
+    assert pdf.startswith(b"%PDF")
+    assert ui.pdf_safe("\u201cHi\u201d \u2014 it\u2019s\u2026\u00a0\u2022") == '"Hi" - it\'s... -'
+    assert ui.pdf_safe("\u6f22") == "?"  # replaced instead of raising
+
+
+def test_report_pdf_strips_markdown_links():
+    import app as ui
+
+    assert ui._pdf_inline("See **this** [docs](https://x.org) and [https://y.org](https://y.org)") == (
+        "See this docs (https://x.org) and https://y.org"
+    )

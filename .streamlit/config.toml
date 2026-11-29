@@ -1,0 +1,5 @@
+[theme]
+# Always render in light mode.
+base = "light"
+# One accent color from the PRISM spectrum (violet). Used for buttons, links and focus rings.
+primaryColor = "#7C3AED"
