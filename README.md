@@ -1,8 +1,8 @@
 # PRISM AI
 
-PRISM AI is a multi-agent deep researcher. You ask a question, it searches the web with Tavily, checks which claims the evidence supports, contradicts or leaves unverified, turns that into decision-relevant insights, and writes a Markdown report where every statement is cited with `[S1]`-style IDs that link to the source list. The Streamlit app shows the report, the source evidence, and each agent's output so you can see how the answer was built.
+PRISM AI is a multi-agent deep researcher. You ask a question, it searches the web with Tavily, checks which claims the evidence supports, contradicts or leaves unverified, turns that into decision-relevant insights, and writes a Markdown report whose key statements are cited with [S1]-style IDs that link to the source list, and any citation that doesn't match a source is removed. The Streamlit app shows the report, the source evidence, and each agent's output so you can see how the answer was built.
 
-- **Live demo:** _TBD — add the Streamlit Community Cloud URL_
+- **Live demo:** https://prism-ai-5v6eexeeecfuurtxjcutqp.streamlit.app/
 - **Demo video:** _TBD — add the video link_
 
 ## How it works
