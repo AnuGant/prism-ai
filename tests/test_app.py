@@ -6,7 +6,6 @@ from streamlit.testing.v1 import AppTest
 import config
 from agents import load_sample_state
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SUBTITLE = "Foundation demo. These results use synthetic evidence."
 
@@ -72,7 +71,7 @@ def test_report_rendered_once_with_single_sources_area():
     assert [t.value for t in app.title] == ["Evidence"]
     assert [h.value for h in app.header] == ["Claims by status", "Contradictions and gaps", "Source list"]
     assert not app.subheader
-    assert [c.value for c in app.caption][0] == SUBTITLE
+    assert next(c.value for c in app.caption) == SUBTITLE
     report_blocks = [m.value for m in app.markdown if "# Research report:" in m.value]
     assert len(report_blocks) == 1
     report = report_blocks[0]
@@ -83,7 +82,7 @@ def test_report_rendered_once_with_single_sources_area():
     assert "[[S" not in sources_section  # source entries are targets, not links
     assert "- [S1] Synthetic demonstration data — Northstar audit guide" in sources_section
 
-    assert [e.label for e in app.expander][0] == "Source evidence (3)"
+    assert next(e.label for e in app.expander) == "Source evidence (3)"
     evidence = "\n".join(m.value for m in _expander(app, "Source evidence (3)").markdown)
     assert "https://example.com/northstar/audit" in evidence
     assert not app.warning
@@ -99,7 +98,7 @@ def test_live_run_hides_subtitle_shows_errors_and_fallback_sources(monkeypatch):
     assert app.warning[0].proto.title == "Issues during research"
     assert app.status[0].label == "Research finished with errors · 3 sources · 3 claims"
     # report had no Sources section, so a fallback list (with the #sources anchor) is added in the Report tab
-    assert [h.value for h in app.header][0] == "Sources"
+    assert next(h.value for h in app.header) == "Sources"
     markdown = "\n".join(m.value for m in app.markdown)
     assert "Pilot Northstar [[S1]](#sources) [[S3]](#sources)." in markdown
 

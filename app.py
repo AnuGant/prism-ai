@@ -6,7 +6,6 @@ import streamlit as st
 from agents import load_sample_state
 from graph import run_research
 
-
 CITATION = re.compile(r"\[(S\d+)\]")
 SOURCES_HEADING = re.compile(r"^#{1,6}[ \t]+Sources[ \t]*$", re.MULTILINE | re.IGNORECASE)
 SOURCES_ANCHOR = "#sources"  # Streamlit's auto-generated anchor for a "Sources" heading
@@ -207,7 +206,7 @@ PDF_REPLACEMENTS = {
     "•": "-", "●": "-", "◦": "-", "‣": "-", "⁃": "-",
     "…": "...", "→": "->", "←": "<-", "✓": "v", "✔": "v",
     " ": " ", " ": " ", " ": " ", " ": " ", " ": " ",
-    "​": "", "‌": "", "‍": "", "﻿": "",
+    "\u200b": "", "‌": "", "‍": "", "﻿": "",
 }
 MD_LINK = re.compile(r"\[([^\]]+)\]\(<?([^)>\s]+)>?\)")
 MD_EMPHASIS = re.compile(r"(\*\*|__|`)")
@@ -460,26 +459,23 @@ def render_results(state: dict) -> None:
     report = state.get("report") or ""
     with st.container(key="prism_tabs"):
         report_tab, evidence_tab, agents_tab = st.tabs(["Report", "Evidence", "Agent outputs"])
-    with report_tab:
-        with st.container(key="prism_tab_report"):
-            try:
-                pdf = report_pdf(report) if report else b""
-            except Exception:  # never let PDF export break the page
-                pdf = b""
-            st.download_button(
-                "Download report (PDF)", data=pdf, file_name="prism-ai-report.pdf",
-                mime="application/pdf", icon=":material/download:", on_click="ignore",
-                disabled=not pdf,
-            )
-            st.markdown(link_report(report, sources))
-            if not has_sources_section(report):
-                render_sources_list(sources)
-    with evidence_tab:
-        with st.container(key="prism_tab_evidence"):
-            render_evidence(state)
-    with agents_tab:
-        with st.container(key="prism_tab_agents"):
-            render_agent_outputs(state)
+    with report_tab, st.container(key="prism_tab_report"):
+        try:
+            pdf = report_pdf(report) if report else b""
+        except Exception:  # never let PDF export break the page # noqa: BLE001
+            pdf = b""
+        st.download_button(
+            "Download report (PDF)", data=pdf, file_name="prism-ai-report.pdf",
+            mime="application/pdf", icon=":material/download:", on_click="ignore",
+            disabled=not pdf,
+        )
+        st.markdown(link_report(report, sources))
+        if not has_sources_section(report):
+            render_sources_list(sources)
+    with evidence_tab, st.container(key="prism_tab_evidence"):
+        render_evidence(state)
+    with agents_tab, st.container(key="prism_tab_agents"):
+        render_agent_outputs(state)
 
 
 def main() -> None:
@@ -504,7 +500,7 @@ def main() -> None:
             try:
                 with st.spinner("Searching, verifying and writing the report…", show_time=True):
                     state = run_research(question)
-            except Exception:
+            except Exception: # noqa: BLE001
                 status.update(label="Research failed. Check the application settings and retry.", state="error")
                 st.session_state.pop("result", None)
             else:

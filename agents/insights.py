@@ -33,7 +33,7 @@ def generate_insights(state: ResearchState) -> StateUpdate:
     if settings.openai_api_key and state["sources"]:
         try:
             raw = _llm_insights(state, settings)
-        except Exception as error:  # keep the pipeline running on provider failures
+        except Exception as error:  # keep the pipeline running on provider failures  # noqa: BLE001
             errors.append(f"insights: LLM call failed ({type(error).__name__}); used offline fallback.")
             raw = offline_insights(state)
     else:

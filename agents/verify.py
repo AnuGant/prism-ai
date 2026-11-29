@@ -70,8 +70,8 @@ def verify(state: ResearchState) -> StateUpdate:
             AnalysisOutput, method="json_schema", strict=True
         ).invoke([("system", SYSTEM_PROMPT), ("human", payload)])
         if not isinstance(analysis, AnalysisOutput):
-            raise ValueError("Missing structured analysis.")
-    except (OpenAIError, OutputParserException, ValidationError, ValueError):
+            raise ValueError("Missing structured analysis.") # noqa: TRY004
+    except (OpenAIError, OutputParserException, ValidationError, ValueError): 
         update["errors"] = [*state["errors"], "Claim verification failed. Check the model and API settings."]
         return update
 

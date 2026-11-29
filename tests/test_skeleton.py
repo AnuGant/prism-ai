@@ -12,7 +12,6 @@ import config
 from agents import load_sample_state
 from graph import run_research
 
-
 ROOT = Path(__file__).resolve().parents[1]
 ORDER = ["research", "verify", "insights", "report"]
 SETTINGS_KEYS = ("OPENAI_API_KEY", "OPENAI_MODEL", "OPENAI_BASE_URL", "TAVILY_API_KEY")

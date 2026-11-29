@@ -13,7 +13,6 @@ from pydantic import BaseModel, Field
 from config import DEFAULT_OPENAI_MODEL, Settings, load_settings
 from state import ResearchState, StateUpdate
 
-
 MAX_NEXT_STEPS = 3
 CITATION = re.compile(r"\[(S\d+)\]")
 CITATION_GROUP = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)+)\]")  # [S1, S2] -> [S1] [S2]
@@ -50,7 +49,7 @@ def build_report(state: ResearchState) -> StateUpdate:
     if settings.openai_api_key and state["sources"]:
         try:
             sections = _llm_sections(state, settings)
-        except Exception as error:  # keep the pipeline running on provider failures
+        except Exception as error:  # keep the pipeline running on provider failures # noqa: BLE001
             errors.append(f"report: LLM call failed ({type(error).__name__}); used offline fallback.")
     if sections is None:
         sections = offline_sections(state)
