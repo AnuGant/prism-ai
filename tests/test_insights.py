@@ -1,9 +1,14 @@
 import pytest
 
 import config
-from agents import load_sample_state
 from agents import insights as insights_module
-from agents.insights import InsightModel, InsightsResponse, generate_insights, validate_insights
+from agents import load_sample_state
+from agents.insights import (
+    InsightModel,
+    InsightsResponse,
+    generate_insights,
+    validate_insights,
+)
 
 SETTINGS_KEYS = ("OPENAI_API_KEY", "OPENAI_MODEL", "OPENAI_BASE_URL", "TAVILY_API_KEY")
 

@@ -1,9 +1,8 @@
-from dataclasses import dataclass, field
 import os
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
-
 
 DEFAULT_OPENAI_MODEL = "gpt-4.1-mini"
 
